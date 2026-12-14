@@ -1906,6 +1906,9 @@ function recordRecent(id){
   paintRecents();
 }
 
+/* Abrir sin contar como reciente: búsqueda con pocos resultados o «Expandir todo» */
+function autoOpen(d){ if (!d.open) { d.dataset.auto = "1"; d.open = true; } }
+
 function setTab(s){
   sec = s;
   $$(".tab").forEach(x => x.setAttribute("aria-pressed", x.dataset.sec === sec));
@@ -1944,7 +1947,7 @@ function apply(){
     if (visible) shown++;
   });
   $$(".sec").forEach(s => s.hidden = !s.querySelector(".topic:not([hidden])"));
-  if (terms.length && terms.join("").length >= 3 && shown <= 4) $$(".topic:not([hidden])").forEach(d => d.open = true);
+  if (terms.length && terms.join("").length >= 3 && shown <= 4) $$(".topic:not([hidden])").forEach(autoOpen);
   $("#empty").hidden = showToc || showCalc || showRec || shown > 0;
   if (sec === "fav" && !favs.size) $("#empty").textContent = "Aún no hay favoritos. Toca ★ en cualquier tema para tenerlo a mano.";
   else if (sec === "rec" && !recents.length) $("#empty").textContent = "Aún no hay temas recientes. Los últimos temas que abras aparecerán aquí.";
@@ -1981,7 +1984,8 @@ $("#rec-list").addEventListener("click", e => {
   e.preventDefault(); openTopic(a.dataset.open);
 });
 $$(".topic").forEach(d => d.addEventListener("toggle", () => {
-  if (d.open) recordRecent(d.id);
+  if (d.open && !d.dataset.auto) recordRecent(d.id);
+  delete d.dataset.auto;
 }));
 $("#clr-rec").addEventListener("click", () => {
   recents = []; saveRecents(); paintRecents(); apply();
@@ -1992,7 +1996,7 @@ $$(".star").forEach(b => b.addEventListener("click", e => {
   const id = b.dataset.id; favs.has(id) ? favs.delete(id) : favs.add(id);
   saveFavs(); paintFavs(); if (sec === "fav") apply();
 }));
-$("#exp").addEventListener("click", () => $$(".topic:not([hidden])").forEach(d => d.open = true));
+$("#exp").addEventListener("click", () => $$(".topic:not([hidden])").forEach(autoOpen));
 $("#col").addEventListener("click", () => $$(".topic").forEach(d => d.open = false));
 
 /* Tema manual: automático → oscuro → claro */
